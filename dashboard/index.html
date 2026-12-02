@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IntegrationHub — API Integration Console</title>
+  <link rel="stylesheet" href="/dashboard/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">IH</span>
+        <div>
+          <h1>IntegrationHub</h1>
+          <p class="subtitle">Multi-Service API Integration &amp; Observability Platform</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="health-pill" class="pill pill-neutral">API: Checking...</span>
+        <span id="user-email-label" class="user-label hidden"></span>
+        <button id="refresh-all-btn" class="btn btn-secondary hidden" type="button">Refresh</button>
+        <button id="logout-btn" class="btn btn-ghost hidden" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Auth Gate View -->
+    <main id="auth-view" class="auth-container">
+      <div class="card auth-card">
+        <div class="tabs auth-tabs">
+          <button class="tab-btn active" data-auth-tab="login" type="button">Sign In</button>
+          <button class="tab-btn" data-auth-tab="register" type="button">Create Account</button>
+        </div>
+
+        <form id="auth-form" class="form-stack">
+          <div id="full-name-group" class="field hidden">
+            <label for="auth-full-name">Full Name</label>
+            <input id="auth-full-name" type="text" placeholder="Ada Lovelace" />
+          </div>
+
+          <div class="field">
+            <label for="auth-email">Email</label>
+            <input id="auth-email" type="email" required placeholder="engineer@company.com" />
+          </div>
+
+          <div class="field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" type="password" required minlength="8" placeholder="Minimum 8 characters" />
+          </div>
+
+          <div id="auth-error" class="alert alert-error hidden"></div>
+
+          <button id="auth-submit-btn" class="btn btn-primary" type="submit">Sign In</button>
+        </form>
+      </div>
+    </main>
+
+    <!-- Authenticated Dashboard View -->
+    <main id="dashboard-view" class="dashboard-main hidden">
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Connected Services</span>
+          <strong id="kpi-integrations" class="kpi-value">0</strong>
+          <span id="kpi-integrations-sub" class="kpi-sub">0 active · 0 error</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">API Requests</span>
+          <strong id="kpi-requests" class="kpi-value">0</strong>
+          <span id="kpi-success-rate" class="kpi-sub">100% success</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Avg Latency</span>
+          <strong id="kpi-latency" class="kpi-value">0 ms</strong>
+          <span id="kpi-retries" class="kpi-sub">0 retries executed</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Webhook Events</span>
+          <strong id="kpi-webhooks" class="kpi-value">0</strong>
+          <span id="kpi-webhooks-sub" class="kpi-sub">0 processed · 0 failed</span>
+        </div>
+      </section>
+
+      <!-- Section Navigation Tabs -->
+      <nav class="section-nav">
+        <button class="nav-pill active" data-section="overview" type="button">Connected Services</button>
+        <button class="nav-pill" data-section="requests" type="button">API Requests &amp; Retries</button>
+        <button class="nav-pill" data-section="failures" type="button">Failed Requests</button>
+        <button class="nav-pill" data-section="webhooks" type="button">Webhook History</button>
+        <button class="nav-pill" data-section="playground" type="button">Request Playground</button>
+      </nav>
+
+      <div id="global-toast" class="alert hidden"></div>
+
+      <!-- SECTION: Connected Services & Status Code Distribution -->
+      <section id="section-overview" class="tab-section">
+        <div class="section-header">
+          <h2>Connected Services &amp; Authentication Status</h2>
+          <button id="open-create-integration-btn" class="btn btn-primary" type="button">+ New Integration</button>
+        </div>
+
+        <div id="integrations-table-wrap" class="card table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Display Name</th>
+                <th>Auth Type</th>
+                <th>Auth Status</th>
+                <th>Credentials</th>
+                <th>Traffic</th>
+                <th>Success Rate</th>
+                <th>Avg Latency</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="integrations-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card chart-card">
+          <h3>Response Status Code Distribution</h3>
+          <div id="status-code-bars" class="status-bars"></div>
+        </div>
+      </section>
+
+      <!-- SECTION: Recent API Requests -->
+      <section id="section-requests" class="tab-section hidden">
+        <div class="section-header">
+          <h2>Recent API Requests</h2>
+          <div class="filter-row">
+            <select id="req-status-filter">
+              <option value="">All Statuses</option>
+              <option value="success">Success</option>
+              <option value="failed">Failed</option>
+              <option value="dead">Dead</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Method</th>
+                <th>Target URL</th>
+                <th>HTTP Code</th>
+                <th>Status</th>
+                <th>Retries</th>
+                <th>Latency</th>
+                <th>Timestamp</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="requests-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION: Failed Requests Spotlight -->
+      <section id="section-failures" class="tab-section hidden">
+        <div class="section-header">
+          <h2>Failed &amp; Dead-Letter Requests</h2>
+        </div>
+
+        <div class="card table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Method</th>
+                <th>URL</th>
+                <th>HTTP Code</th>
+                <th>Status</th>
+                <th>Retries</th>
+                <th>Timestamp</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="failures-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION: Webhook Event History -->
+      <section id="section-webhooks" class="tab-section hidden">
+        <div class="section-header">
+          <h2>Webhook Event History</h2>
+        </div>
+
+        <div class="card table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Event Type</th>
+                <th>External Event ID</th>
+                <th>Signature</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="webhooks-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION: API Request Playground -->
+      <section id="section-playground" class="tab-section hidden">
+        <div class="section-header">
+          <h2>Execute External API Request</h2>
+        </div>
+
+        <div class="card form-card">
+          <form id="playground-form" class="form-grid">
+            <div class="field">
+              <label for="pg-integration">Integration</label>
+              <select id="pg-integration" required></select>
+            </div>
+            <div class="field">
+              <label for="pg-method">HTTP Method</label>
+              <select id="pg-method">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+            </div>
+            <div class="field full-span">
+              <label for="pg-path">Relative Path (e.g. /user or /v1/balance)</label>
+              <input id="pg-path" type="text" placeholder="/user" />
+            </div>
+            <div class="field">
+              <label for="pg-idempotency">Idempotency Key (optional)</label>
+              <input id="pg-idempotency" type="text" placeholder="req-unique-001" />
+            </div>
+            <div class="field checkbox-field">
+              <label>
+                <input id="pg-auto-retry" type="checkbox" />
+                Enable Exponential Backoff Auto-Retry
+              </label>
+            </div>
+            <div class="field full-span">
+              <label for="pg-body">JSON Request Body (optional)</label>
+              <textarea id="pg-body" rows="4" placeholder='{"amount": 2500}'></textarea>
+            </div>
+            <div class="full-span">
+              <button class="btn btn-primary" type="submit">Send Request</button>
+            </div>
+          </form>
+
+          <div id="pg-result" class="inspector-box hidden">
+            <h4>Response</h4>
+            <pre id="pg-result-pre"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Create Integration Modal -->
+  <div id="create-integration-modal" class="modal hidden">
+    <div class="modal-backdrop" data-close-modal="create-integration-modal"></div>
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h3>Connect External Service</h3>
+        <button class="btn btn-ghost" type="button" data-close-modal="create-integration-modal">✕</button>
+      </div>
+      <form id="create-integration-form" class="form-stack">
+        <div class="field">
+          <label for="ci-service">Service</label>
+          <select id="ci-service" required></select>
+        </div>
+        <div class="field">
+          <label for="ci-display-name">Display Name</label>
+          <input id="ci-display-name" type="text" placeholder="Production Connection" />
+        </div>
+        <div class="field">
+          <label for="ci-auth-type">Auth Type</label>
+          <select id="ci-auth-type" required>
+            <option value="api_key">API Key</option>
+            <option value="oauth2">OAuth 2.0</option>
+          </select>
+        </div>
+        <div id="ci-apikey-field" class="field">
+          <label for="ci-api-key">API Key / Personal Access Token</label>
+          <input id="ci-api-key" type="password" placeholder="sk_test_... or ghp_..." />
+        </div>
+        <div class="field">
+          <label for="ci-webhook-secret">Webhook Signing Secret (optional)</label>
+          <input id="ci-webhook-secret" type="password" placeholder="whsec_..." />
+        </div>
+        <div class="field">
+          <label for="ci-config">JSON Config (optional)</label>
+          <textarea id="ci-config" rows="3" placeholder='{"rate_limit_per_minute": 60}'></textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Save Integration</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Inspector Drawer Modal (Request + Retry History OR Webhook Payload OR Integration Config) -->
+  <div id="detail-modal" class="modal hidden">
+    <div class="modal-backdrop" data-close-modal="detail-modal"></div>
+    <div class="modal-dialog modal-wide card">
+      <div class="modal-header">
+        <h3 id="detail-modal-title">Details</h3>
+        <button class="btn btn-ghost" type="button" data-close-modal="detail-modal">✕</button>
+      </div>
+      <div id="detail-modal-body" class="detail-body"></div>
+    </div>
+  </div>
+
+  <script src="/dashboard/static/app.js"></script>
+</body>
+</html>

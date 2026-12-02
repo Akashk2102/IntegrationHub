@@ -1,0 +1,38 @@
+# Web framework
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+
+# Async HTTP client
+httpx==0.28.0
+
+# Database (async SQLAlchemy + PostgreSQL driver)
+sqlalchemy==2.0.36
+asyncpg==0.30.0
+alembic==1.14.0
+
+# Redis
+redis==5.2.0
+hiredis==3.0.0
+
+# Data validation
+pydantic==2.10.2
+pydantic-settings==2.6.1
+email-validator==2.2.0
+
+# Security & cryptography
+# bcrypt is used directly (passlib 1.7.4 is incompatible with bcrypt >= 4.x)
+bcrypt>=4.0.0
+python-jose[cryptography]==3.3.0
+cryptography==43.0.3
+
+# Retry logic
+tenacity==9.0.0
+
+# Structured logging
+structlog==24.4.0
+
+# Form parsing (OAuth callbacks)
+python-multipart==0.0.17
+
+# Environment
+python-dotenv==1.0.1
